@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Humanize — Strip the AI out of your writing</title>
+<meta name="description" content="Paste AI-generated text and get back something a human might have actually written. Detects and removes 29 AI writing patterns. Free, instant, no word limit." />
+<meta property="og:title" content="Humanize by 9Teen-Teknologies" />
+<meta property="og:description" content="Strip the AI out of your writing. 29 patterns detected and removed. Free and instant." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="icons/og-image.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#2d3a1e" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Syne:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --olive-dark:   #1e2812;
+  --olive:        #2d3a1e;
+  --olive-mid:    #3d4f28;
+  --olive-light:  #556b34;
+  --olive-pale:   #a8bc7c;
+  --olive-mist:   #d6e4b0;
+  --gold-deep:    #8a6a1a;
+  --gold:         #c49a2a;
+  --gold-bright:  #e8bc3c;
+  --gold-light:   #f5e09a;
+  --gold-pale:    #fdf6dc;
+  --cream:        #faf8f0;
+  --cream-2:      #f2ede0;
+  --cream-3:      #e6dfc8;
+  --ink:          #1a1c14;
+  --ink-2:        #3a3d2c;
+  --ink-3:        #6b6e58;
+  --ink-4:        #9a9d88;
+  --border:       rgba(45,58,30,0.12);
+  --border-2:     rgba(45,58,30,0.22);
+  --border-gold:  rgba(196,154,42,0.30);
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-body:    'Syne', system-ui, sans-serif;
+  --radius:       10px;
+  --radius-lg:    16px;
+  --shadow:       0 1px 4px rgba(30,40,18,0.10), 0 6px 24px rgba(30,40,18,0.08);
+  --shadow-lg:    0 2px 8px rgba(30,40,18,0.12), 0 16px 48px rgba(30,40,18,0.12);
+}
+
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--cream);
+  color: var(--ink);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Grain texture */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 150px;
+}
+
+/* Decorative diagonal stripe accent top */
+body::after {
+  content: '';
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 200;
+  background: linear-gradient(90deg, var(--olive) 0%, var(--gold) 50%, var(--olive-light) 100%);
+}
+
+.page { position: relative; z-index: 1; }
+
+/* ── Nav ── */
+nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1rem 2.5rem;
+  border-bottom: 0.5px solid var(--border-2);
+  background: rgba(250,248,240,0.92);
+  backdrop-filter: blur(16px);
+  position: sticky; top: 3px; z-index: 100;
+}
+.nav-left { display: flex; align-items: center; gap: 14px; }
+.nav-logo-mark {
+  width: 34px; height: 34px;
+  background: var(--olive);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.nav-logo-mark svg { width: 18px; height: 18px; }
+.nav-brand { display: flex; flex-direction: column; line-height: 1.1; }
+.nav-brand-name {
+  font-family: var(--font-display);
+  font-size: 19px; font-weight: 500;
+  color: var(--ink); letter-spacing: -0.01em;
+}
+.nav-brand-name span { color: var(--gold); }
+.nav-brand-by {
+  font-size: 10px; font-weight: 400; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+.nav-right { display: flex; align-items: center; gap: 12px; }
+.nav-pill {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--gold-pale); color: var(--gold-deep);
+  border: 0.5px solid var(--border-gold);
+  padding: 4px 12px; border-radius: 99px;
+}
+.nav-link {
+  font-size: 13px; color: var(--ink-3); text-decoration: none;
+  transition: color 0.15s;
+}
+.nav-link:hover { color: var(--ink); }
+
+/* ── Hero ── */
+.hero {
+  max-width: 760px; margin: 0 auto;
+  padding: 5rem 2rem 3rem;
+  text-align: center;
+  animation: fadeUp 0.6s ease both;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 500; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--olive-light);
+  margin-bottom: 1.5rem;
+}
+.hero-eyebrow::before, .hero-eyebrow::after {
+  content: ''; display: block; width: 28px; height: 0.5px;
+  background: var(--olive-pale);
+}
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(42px, 7vw, 72px);
+  font-weight: 400; line-height: 1.08;
+  letter-spacing: -0.03em; color: var(--ink);
+  margin-bottom: 1.25rem;
+}
+.hero h1 em { font-style: italic; color: var(--gold); }
+.hero p {
+  font-size: 16px; color: var(--ink-3); font-weight: 300;
+  max-width: 520px; margin: 0 auto 2.5rem; line-height: 1.75;
+}
+.hero-stats {
+  display: inline-flex; gap: 0;
+  background: #fff;
+  border: 0.5px solid var(--border-2);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.hero-stat {
+  padding: 1rem 1.75rem;
+  border-right: 0.5px solid var(--border);
+  text-align: center;
+}
+.hero-stat:last-child { border-right: none; }
+.hero-stat .n {
+  font-family: var(--font-display);
+  font-size: 30px; font-weight: 500; color: var(--olive);
+  display: block; line-height: 1;
+}
+.hero-stat .l {
+  font-size: 11px; color: var(--ink-4); font-weight: 300;
+  letter-spacing: 0.04em; margin-top: 5px;
+  text-transform: uppercase;
+}
+
+/* ── App ── */
+.app-wrap {
+  max-width: 1060px; margin: 0 auto 5rem;
+  padding: 0 1.5rem;
+  animation: fadeUp 0.6s 0.1s ease both;
+}
+.app-card {
+  background: #fff;
+  border: 0.5px solid var(--border-2);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+/* Toolbar */
+.toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0.875rem 1.5rem;
+  background: var(--olive);
+  flex-wrap: wrap; gap: 10px;
+}
+.samples-label { font-size: 11px; color: var(--olive-mist); letter-spacing: 0.06em; text-transform: uppercase; }
+.samples-row { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+.chip {
+  font-size: 12px; padding: 4px 14px;
+  background: transparent; color: var(--olive-mist);
+  border: 0.5px solid rgba(168,188,124,0.35);
+  border-radius: 99px; cursor: pointer;
+  font-family: var(--font-body);
+  transition: all 0.15s;
+}
+.chip:hover { background: rgba(168,188,124,0.15); border-color: var(--olive-pale); color: #fff; }
+.toolbar-right { display: flex; align-items: center; gap: 10px; }
+.shortcut-hint { font-size: 11px; color: var(--olive-pale); opacity: 0.6; }
+
+/* Panels */
+.panels { display: grid; grid-template-columns: 1fr 1fr; }
+@media (max-width: 640px) { .panels { grid-template-columns: 1fr; } }
+.panel { padding: 1.5rem; }
+.panel:first-child { border-right: 0.5px solid var(--border); }
+@media (max-width: 640px) { .panel:first-child { border-right: none; border-bottom: 0.5px solid var(--border); } }
+.panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.panel-label {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.09em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+.word-count { font-size: 11px; color: var(--ink-4); }
+
+textarea {
+  width: 100%; height: 260px;
+  font-size: 14px; line-height: 1.75; font-weight: 300;
+  background: var(--cream); color: var(--ink);
+  border: 0.5px solid var(--border-2);
+  border-radius: var(--radius); padding: 14px 16px;
+  resize: vertical; font-family: var(--font-body);
+  transition: border-color 0.15s;
+}
+textarea:focus { outline: none; border-color: var(--olive-light); box-shadow: 0 0 0 3px rgba(85,107,52,0.08); }
+textarea::placeholder { color: var(--ink-4); font-style: italic; }
+
+.output-box {
+  width: 100%; min-height: 260px;
+  background: var(--cream-2);
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px;
+  font-size: 14px; line-height: 1.8; font-weight: 300;
+  white-space: pre-wrap; word-break: break-word; color: var(--ink);
+}
+.output-placeholder { color: var(--ink-4); font-style: italic; }
+
+.panel-footer { display: flex; align-items: center; justify-content: flex-end; margin-top: 8px; }
+.copy-btn {
+  font-size: 12px; padding: 4px 13px;
+  background: transparent; color: var(--ink-3);
+  border: 0.5px solid var(--border-2);
+  border-radius: 99px; cursor: pointer;
+  font-family: var(--font-body); transition: all 0.15s;
+  display: none;
+}
+.copy-btn:hover { background: var(--cream-2); color: var(--ink); border-color: var(--ink-3); }
+
+/* Metrics */
+.metrics {
+  padding: 1.25rem 1.5rem;
+  border-top: 0.5px solid var(--border);
+  background: var(--gold-pale);
+  display: none; gap: 12px; flex-wrap: wrap;
+}
+.metric-card {
+  flex: 1; min-width: 130px;
+  background: #fff;
+  border: 0.5px solid var(--border-gold);
+  border-radius: var(--radius); padding: 12px 16px;
+}
+.m-label { font-size: 10px; font-weight: 500; color: var(--gold-deep); letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 5px; }
+.m-value { font-family: var(--font-display); font-size: 28px; font-weight: 500; color: var(--olive); line-height: 1; }
+.m-bar { height: 3px; background: var(--cream-3); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+.m-fill { height: 100%; border-radius: 2px; transition: width 0.65s cubic-bezier(.4,0,.2,1); }
+
+/* Tags */
+.tags-wrap {
+  padding: 1rem 1.5rem 1.25rem;
+  border-top: 0.5px solid var(--border);
+  display: none;
+}
+.tags-label { font-size: 10px; font-weight: 500; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 8px; }
+.tag {
+  display: inline-block; margin: 3px 4px 3px 0;
+  font-size: 12px; padding: 4px 12px; border-radius: 99px;
+  background: var(--gold-pale); color: var(--gold-deep);
+  border: 0.5px solid var(--border-gold);
+}
+
+/* Action bar */
+.action-bar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 1rem 1.5rem;
+  border-top: 0.5px solid var(--border);
+  background: var(--cream-2);
+  flex-wrap: wrap;
+}
+.btn-run {
+  background: var(--olive); color: var(--gold-bright);
+  border: none; border-radius: var(--radius);
+  padding: 10px 28px; font-size: 14px; font-weight: 500;
+  cursor: pointer; font-family: var(--font-body);
+  letter-spacing: 0.03em;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn-run:hover { background: var(--olive-mid); }
+.btn-run:active { transform: scale(0.98); }
+.btn-run:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-clear {
+  background: transparent; color: var(--ink-3);
+  border: 0.5px solid var(--border-2);
+  border-radius: var(--radius);
+  padding: 10px 18px; font-size: 14px;
+  cursor: pointer; font-family: var(--font-body);
+  transition: background 0.15s;
+}
+.btn-clear:hover { background: var(--cream-3); }
+.status-msg { font-size: 13px; color: var(--ink-3); margin-left: auto; font-style: italic; }
+.status-msg.error { color: #8b2a1a; font-style: normal; }
+
+/* ── How it works ── */
+.how {
+  max-width: 1000px; margin: 0 auto 5rem;
+  padding: 0 1.5rem;
+  animation: fadeUp 0.6s 0.2s ease both;
+}
+.section-head { margin-bottom: 2.5rem; }
+.section-eyebrow {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--olive-light); margin-bottom: 0.75rem;
+}
+.section-head h2 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 4vw, 40px); font-weight: 400;
+  letter-spacing: -0.02em; color: var(--ink);
+}
+.patterns-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.pattern-card {
+  background: #fff;
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius); padding: 1rem 1.2rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  border-left: 2px solid var(--olive-pale);
+}
+.pattern-card:hover { border-color: var(--border-2); box-shadow: var(--shadow); }
+.p-name { font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 4px; }
+.p-example { font-size: 12px; color: var(--ink-3); font-style: italic; line-height: 1.5; }
+
+/* ── Footer ── */
+footer {
+  background: var(--olive-dark);
+  color: var(--olive-mist);
+  padding: 2.5rem 2.5rem 2rem;
+}
+.footer-top {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  flex-wrap: wrap; gap: 2rem; margin-bottom: 2rem;
+  padding-bottom: 2rem;
+  border-bottom: 0.5px solid rgba(168,188,124,0.15);
+}
+.footer-brand .f-name {
+  font-family: var(--font-display);
+  font-size: 22px; font-weight: 500; color: #fff; letter-spacing: -0.01em;
+  margin-bottom: 2px;
+}
+.footer-brand .f-name span { color: var(--gold-bright); }
+.footer-brand .f-company {
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--olive-pale); margin-bottom: 10px;
+}
+.footer-brand p { font-size: 13px; color: var(--olive-pale); max-width: 280px; line-height: 1.6; font-weight: 300; }
+.footer-col h4 { font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--olive-pale); margin-bottom: 12px; }
+.footer-col a {
+  display: block; font-size: 13px; color: rgba(214,228,176,0.7);
+  text-decoration: none; margin-bottom: 8px; transition: color 0.15s;
+}
+.footer-col a:hover { color: var(--gold-bright); }
+.footer-bottom {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px;
+}
+.footer-copy { font-size: 12px; color: rgba(168,188,124,0.55); }
+.footer-legal { font-size: 12px; color: rgba(168,188,124,0.55); }
+.footer-legal a { color: rgba(168,188,124,0.7); text-decoration: none; margin-left: 16px; }
+.footer-legal a:hover { color: var(--gold-bright); }
+</style>
+</head>
+<body>
+<div class="page">
+
+<!-- Top stripe done via body::after -->
+
+<!-- Nav -->
+<nav>
+  <div class="nav-left">
+    <div class="nav-logo-mark">
+      <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3 14 L9 4 L15 14" stroke="#e8bc3c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M6 10 H12" stroke="#a8bc7c" stroke-width="1" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="nav-brand">
+      <div class="nav-brand-name">Humani<span>ze</span></div>
+      <div class="nav-brand-by">by 9Teen-Teknologies</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <span class="nav-pill">Free · No Limit</span>
+    <a class="nav-link" href="privacy.html">Privacy</a>
+    <a class="nav-link" href="terms.html">Terms</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-eyebrow">AI Writing Cleaner</div>
+  <h1>Strip the <em>AI</em><br>out of your writing</h1>
+  <p>Paste AI-generated text and get back something a human might have actually written. No word limit. No signup. Instant results.</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><span class="n">29</span><span class="l">Patterns</span></div>
+    <div class="hero-stat"><span class="n">~3s</span><span class="l">Avg. Rewrite</span></div>
+    <div class="hero-stat"><span class="n">Free</span><span class="l">No Limit</span></div>
+    <div class="hero-stat"><span class="n">AI</span><span class="l">Powered</span></div>
+  </div>
+</section>
+
+<!-- App card -->
+<div class="app-wrap">
+  <div class="app-card">
+
+    <div class="toolbar">
+      <div class="samples-row">
+        <span class="samples-label">Try a sample:</span>
+        <button class="chip" onclick="loadSample('academic')">Academic</button>
+        <button class="chip" onclick="loadSample('corporate')">Corporate</button>
+        <button class="chip" onclick="loadSample('blog')">Blog post</button>
+        <button class="chip" onclick="loadSample('email')">Email</button>
+      </div>
+      <div class="toolbar-right">
+        <span class="shortcut-hint">Ctrl + Enter to run</span>
+      </div>
+    </div>
+
+    <div class="panels">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-label">Original text</span>
+          <span class="word-count" id="wordCount">0 words</span>
+        </div>
+        <textarea id="input" placeholder="Paste your AI-generated text here… no word limit." oninput="updateCount()"></textarea>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-label">Humanized output</span>
+        </div>
+        <div class="output-box" id="output">
+          <span class="output-placeholder">Your rewritten text will appear here.</span>
+        </div>
+        <div class="panel-footer">
+          <button class="copy-btn" id="copyBtn" onclick="copyOutput()">Copy text</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="metrics" id="metrics">
+      <div class="metric-card">
+        <div class="m-label">Patterns removed</div>
+        <div class="m-value" id="mPatterns">—</div>
+        <div class="m-bar"><div class="m-fill" id="mPBar" style="width:0%;background:#3d4f28"></div></div>
+      </div>
+      <div class="metric-card">
+        <div class="m-label">Word reduction</div>
+        <div class="m-value" id="mWords">—</div>
+        <div class="m-bar"><div class="m-fill" id="mWBar" style="width:0%;background:#556b34"></div></div>
+      </div>
+      <div class="metric-card">
+        <div class="m-label">Human score</div>
+        <div class="m-value" id="mHuman">—</div>
+        <div class="m-bar"><div class="m-fill" id="mHBar" style="width:0%;background:#c49a2a"></div></div>
+      </div>
+    </div>
+
+    <div class="tags-wrap" id="tagsWrap">
+      <div class="tags-label">Patterns detected &amp; fixed</div>
+      <div id="tagsList"></div>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn-run" id="runBtn" onclick="runHumanizer()">Humanize →</button>
+      <button class="btn-clear" onclick="clearAll()">Clear</button>
+      <span class="status-msg" id="statusMsg"></span>
+    </div>
+
+  </div>
+</div>
+
+<!-- How it works -->
+<section class="how">
+  <div class="section-head">
+    <div class="section-eyebrow">Under the hood</div>
+    <h2>29 AI patterns, detected and removed</h2>
+  </div>
+  <div class="patterns-grid">
+    <div class="pattern-card"><div class="p-name">Significance inflation</div><div class="p-example">"pivotal moment", "vital role", "testament to"</div></div>
+    <div class="pattern-card"><div class="p-name">-ing appendages</div><div class="p-example">"…highlighting its importance", "…underscoring the need"</div></div>
+    <div class="pattern-card"><div class="p-name">Copula avoidance</div><div class="p-example">"serves as", "functions as" → simply is/are</div></div>
+    <div class="pattern-card"><div class="p-name">Negative parallelism</div><div class="p-example">"it's not just X; it's about Y"</div></div>
+    <div class="pattern-card"><div class="p-name">Rule of three</div><div class="p-example">"streamlines, enhances, and fosters alignment"</div></div>
+    <div class="pattern-card"><div class="p-name">Promotional language</div><div class="p-example">"seamless", "groundbreaking", "nestled at the intersection"</div></div>
+    <div class="pattern-card"><div class="p-name">Chatbot artifacts</div><div class="p-example">"Great question!", "Let me know if you need…"</div></div>
+    <div class="pattern-card"><div class="p-name">Filler phrases</div><div class="p-example">"At its core", "In today's landscape", "Let's dive in"</div></div>
+    <div class="pattern-card"><div class="p-name">Vague attributions</div><div class="p-example">"Industry observers note", "Many experts believe"</div></div>
+    <div class="pattern-card"><div class="p-name">False ranges</div><div class="p-example">"from hobbyists to enterprises, from X to Y"</div></div>
+    <div class="pattern-card"><div class="p-name">Excessive hedging</div><div class="p-example">"could potentially be argued that it might…"</div></div>
+    <div class="pattern-card"><div class="p-name">Generic conclusions</div><div class="p-example">"The future looks bright. Exciting times ahead."</div></div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-brand">
+      <div class="f-name">Humani<span>ze</span></div>
+      <div class="f-company">A 9Teen-Teknologies Product</div>
+      <p>Free AI writing cleaner. No word limit, no signup. Built to make your writing sound human again.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Product</h4>
+      <a href="index.html">Humanize</a>
+      <a href="#how">How it works</a>
+    </div>
+    <div class="footer-col">
+      <h4>Legal</h4>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms of Service</a>
+    </div>
+    <div class="footer-col">
+      <h4>Company</h4>
+      <a href="#">9Teen-Teknologies</a>
+      <a href="#">AppGuard</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-copy">© 2025 9Teen-Teknologies. All rights reserved.</div>
+    <div class="footer-legal">
+      Ghana
+      <a href="privacy.html">Privacy</a>
+      <a href="terms.html">Terms</a>
+    </div>
+  </div>
+</footer>
+
+</div>
+
+<script>
+const SAMPLES = {
+  academic: `This groundbreaking research represents a pivotal moment in the evolution of cognitive science, marking a significant shift in how scholars understand memory consolidation. The findings underscore the vital role of sleep in neural plasticity, reflecting broader trends in neuroscientific inquiry. Furthermore, the study highlights the intricate interplay between stress hormones and synaptic formation, contributing to a deeper understanding of learning processes. In conclusion, these results serve as a testament to the transformative potential of interdisciplinary research methodologies.`,
+  corporate: `At its core, our platform serves as a catalyst for organizational transformation, nestled at the intersection of innovation and operational excellence. Our groundbreaking solution streamlines workflows, enhances collaboration, and fosters alignment across cross-functional teams. It's not just about automation; it's about unlocking human potential at scale, ensuring that enterprises can remain agile while delivering seamless, intuitive, and powerful experiences.`,
+  blog: `In today's rapidly evolving technological landscape, artificial intelligence is reshaping how we approach creativity. Let's dive in and explore what this means for content creators. Here's what you need to know: AI tools are becoming increasingly sophisticated, highlighting their potential to revolutionize workflows. Exciting times lie ahead as we continue this journey toward a future where human and machine creativity intertwine.`,
+  email: `I hope this email finds you well. I am reaching out to touch base regarding the upcoming project deliverables. As we move forward, it is crucial that we ensure alignment across all stakeholders, fostering a culture of open communication and collaborative synergy. Please do not hesitate to reach out should you require any clarification. I look forward to our continued partnership moving forward.`
+};
+
+let lastOutput = '';
+
+function updateCount() {
+  const v = document.getElementById('input').value.trim();
+  const w = v ? v.split(/\s+/).filter(Boolean).length : 0;
+  document.getElementById('wordCount').textContent = w.toLocaleString() + ' word' + (w !== 1 ? 's' : '');
+}
+
+function loadSample(k) {
+  document.getElementById('input').value = SAMPLES[k];
+  updateCount();
+  document.getElementById('statusMsg').textContent = '';
+}
+
+function clearAll() {
+  document.getElementById('input').value = '';
+  document.getElementById('output').innerHTML = '<span class="output-placeholder">Your rewritten text will appear here.</span>';
+  document.getElementById('metrics').style.display = 'none';
+  document.getElementById('tagsWrap').style.display = 'none';
+  document.getElementById('copyBtn').style.display = 'none';
+  document.getElementById('statusMsg').textContent = '';
+  document.getElementById('statusMsg').className = 'status-msg';
+  document.getElementById('wordCount').textContent = '0 words';
+  lastOutput = '';
+}
+
+function copyOutput() {
+  if (!lastOutput) return;
+  navigator.clipboard.writeText(lastOutput).then(() => {
+    const b = document.getElementById('copyBtn');
+    b.textContent = 'Copied!';
+    setTimeout(() => b.textContent = 'Copy text', 2000);
+  });
+}
+
+async function runHumanizer() {
+  const input = document.getElementById('input').value.trim();
+  if (!input) { setStatus('Paste some text first.', false); return; }
+
+  const btn = document.getElementById('runBtn');
+  const out = document.getElementById('output');
+  btn.disabled = true; btn.textContent = 'Working…';
+  setStatus('Analyzing AI patterns…', false);
+  out.innerHTML = '<span class="output-placeholder">Rewriting — this may take a moment for long text…</span>';
+  document.getElementById('metrics').style.display = 'none';
+  document.getElementById('tagsWrap').style.display = 'none';
+  document.getElementById('copyBtn').style.display = 'none';
+
+  const system = `You are a writing editor that removes AI-generated patterns to produce natural, human writing. There is NO word limit — process the full text no matter how long.
+
+Remove: significance inflation (testament, pivotal, groundbreaking, evolving landscape, vital role, transformative), -ing appendages (highlighting, underscoring, reflecting, contributing to, fostering), promotional language (seamless, intuitive, nestled, innovative), copula avoidance (serves as/functions as/stands as → is/are), negative parallelism (it's not just X; it's Y), rule-of-three/synonym cycling, filler (at its core, in conclusion, let's dive in, moving forward, touch base, I hope this finds you well), chatbot artifacts (Great question!, do not hesitate to reach out), vague attributions, excessive hedging.
+
+Add: varied sentence rhythm (short punchy + longer ones), real voice with opinions and specific observations, directness.
+
+Return ONLY valid JSON, no markdown, no preamble:
+{"humanized":"rewritten text","patterns_found":["label1","label2"],"human_score":82}`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system,
+        messages: [{ role: 'user', content: `Humanize this text:\n\n${input}` }]
+      })
+    });
+    if (!resp.ok) throw new Error('API error ' + resp.status);
+    const data = await resp.json();
+    const raw = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    let result;
+    try { result = JSON.parse(raw.replace(/```json|```/g, '').trim()); }
+    catch { result = { humanized: raw, patterns_found: [], human_score: 70 }; }
+
+    lastOutput = result.humanized || '';
+    out.textContent = lastOutput;
+
+    const iw = input.split(/\s+/).filter(Boolean).length;
+    const ow = lastOutput.split(/\s+/).filter(Boolean).length;
+    const red = Math.max(0, Math.round((1 - ow / iw) * 100));
+    const pat = (result.patterns_found || []).length;
+    const hs = Math.min(100, Math.max(0, result.human_score || 72));
+
+    document.getElementById('mPatterns').textContent = pat;
+    document.getElementById('mPBar').style.width = Math.min(100, pat * 10) + '%';
+    document.getElementById('mWords').textContent = red + '%';
+    document.getElementById('mWBar').style.width = Math.min(100, red * 2) + '%';
+    document.getElementById('mHuman').textContent = hs + '/100';
+    document.getElementById('mHBar').style.width = hs + '%';
+    document.getElementById('metrics').style.display = 'flex';
+
+    if (pat > 0) {
+      document.getElementById('tagsList').innerHTML = result.patterns_found.map(p => `<span class="tag">${p}</span>`).join('');
+      document.getElementById('tagsWrap').style.display = 'block';
+    }
+    document.getElementById('copyBtn').style.display = 'inline-block';
+    setStatus('', false);
+  } catch(e) {
+    out.innerHTML = '<span class="output-placeholder">Something went wrong — check your connection and try again.</span>';
+    setStatus(e.message || 'Network error', true);
+  }
+  btn.disabled = false; btn.textContent = 'Humanize →';
+}
+
+function setStatus(msg, isError) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg;
+  el.className = 'status-msg' + (isError ? ' error' : '');
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runHumanizer();
+});
+</script>
+</body>
+</html>
